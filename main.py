@@ -10,13 +10,11 @@ import socketserver
 import ssl
 import json
 import urllib.request
+from argparse import ArgumentParser
 from urllib.parse import urlsplit, parse_qs
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from base64 import b64decode
 
-PORT = 8282
-CERT_PATH = "cert.pem"
-KEY_PATH = "key.pem"
 PORKBUN_SET_URL = "https://api.porkbun.com/api/json/v3/dns/editByNameType/{domain}/A/{subdomain}"
 
 def update_porkbun(ip: str, domain: str, api_key: str, secret: str):
@@ -38,8 +36,13 @@ class ForwardingDDNSRequestHandler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    with socketserver.TCPServer(("0.0.0.0", PORT), ForwardingDDNSRequestHandler) as httpd:
+    argparse = ArgumentParser()
+    argparse.add_argument("-c", "--cert", default="cert.pem")
+    argparse.add_argument("-k", "--key", default="key.pem")
+    argparse.add_argument("-p", "--port", default=8282)
+    args = argparse.parse_args()
+    with socketserver.TCPServer(("0.0.0.0", args.port), ForwardingDDNSRequestHandler) as httpd:
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        context.load_cert_chain(CERT_PATH, KEY_PATH)
+        context.load_cert_chain(certfile=args.cert, keyfile=args.key)
         httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
         httpd.serve_forever()

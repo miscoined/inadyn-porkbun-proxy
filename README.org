@@ -11,10 +11,10 @@ Caveats:
 
 Usage:
   1. Enable API access for the domain you want to use, and generate an API key and secret key. See [[https://kb.porkbun.com/article/190-getting-started-with-the-porkbun-api][documentation]].
-  2. Modify ~CERT_PATH~ and ~KEY_PATH~ to point to a SSL cert signed by a CA which is trusted by the UDM.
+  2. Start the server by running ~main.py --cert=<cert> --key=<key> [--port=<port>]~.
+     * This requires a SSL cert which is signed by a CA in the UDM's trust store
      * An easy way to do this is to run [[https://github.com/FiloSottile/mkcert][mkcert]] to create a CA and sign your own cert, then use ~scp~ to copy the ~rootCA.pem~ file onto the UDM and run an arm64 build of ~mkcert -install~ with ~$CAROOT~ set to the directory with the ~rootCA.pem~ file.[fn:2]
-  3. Start the server by running ~python main.py~
-  4. Follow the [[https://help.ui.com/hc/en-us/articles/9203184738583-UniFi-Gateway-Dynamic-DNS][UniFi instructions]] to configure a new Dynamic DNS provider with the following settings:
+  3. Follow the [[https://help.ui.com/hc/en-us/articles/9203184738583-UniFi-Gateway-Dynamic-DNS][UniFi instructions]] to configure a new Dynamic DNS provider with the following settings:
      * *Service*: custom
      * *Hostname:* The domain (including subdomain) managed by Porkbun that you want to update, e.g. ~myserver.example.com~
      * *Username:* The Porkbun API key from step 1
