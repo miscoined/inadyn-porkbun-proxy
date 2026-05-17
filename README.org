@@ -1,0 +1,38 @@
+This is a tiny zero-dependency HTTP server to help with using UniFi Dynamic DNS with Porkbun as a hosting provider.
+
+UniFi firmware uses [[https://github.com/troglobit/inadyn][inadyn]] to handle Dynamic DNS, which does not support Porkbun as a DNS provider.[fn:1] UniFi does however provide the option to add a custom inadyn provider, which can then be used as a proxy for the Porkbun API.
+
+This is a small HTTP server which accepts GET requests from inadyn with a URL-encoded ~ip~ and ~host~ parameter, and uses the Porkbun API to update the DNS record for that host with the new IP address. The ~username~ field should contain the Porkbun API key, and the ~password~ field should contain the Porkbun API secret.
+
+Caveats:
+  * Requires Python 3.9+ (but could probably be easily adapted to earlier versions by removing ~removesuffix~)
+  * Tested only with inadyn version 2.12.0, running on UDM 5.0.16 with Network 10.3.58. Unlikely to work with any UniFi Dynamic DNS that does not use inadyn.
+  * Not security hardened at all. Intended to be run locally and exposed only to the UDM.
+
+Usage:
+  1. Enable API access for the domain you want to use, and generate an API key and secret key. See [[https://kb.porkbun.com/article/190-getting-started-with-the-porkbun-api][documentation]].
+  2. Modify ~CERT_PATH~ and ~KEY_PATH~ to point to a SSL cert signed by a CA which is trusted by the UDM.
+     * An easy way to do this is to run [[https://github.com/FiloSottile/mkcert][mkcert]] to create a CA and sign your own cert, then use ~scp~ to copy the ~rootCA.pem~ file onto the UDM and run an arm64 build of ~mkcert -install~ with ~$CAROOT~ set to the directory with the ~rootCA.pem~ file.[fn:2]
+  3. Start the server by running ~python main.py~
+  4. Follow the [[https://help.ui.com/hc/en-us/articles/9203184738583-UniFi-Gateway-Dynamic-DNS][UniFi instructions]] to configure a new Dynamic DNS provider with the following settings:
+     * *Service*: custom
+     * *Hostname:* The domain (including subdomain) managed by Porkbun that you want to update, e.g. ~myserver.example.com~
+     * *Username:* The Porkbun API key from step 1
+     * *Password:* The Porkbun secret key from step 1
+     * *Server:* The URL that this server is running on, with a GET request with ~?ip=%i&host=%h~ query params (see [[https://github.com/troglobit/inadyn#custom-ddns-providers][inadyn Custom DDNS Providers]])
+         * Example: ~192.168.1.41:8282/update?ip=%i&host=%h~
+  5. (optional) SSH into the UDM and run ~/usr/sbin/inadyn -n -s -C -f /run/dns-eth4-inadyn.conf -1 -l debug --foreground --force~ to force a DNS update to check that it's working.[fn:2]
+     * You can also inspect the configuration to see that it's been populated correctly. It should look something like this:
+#+begin_src conf
+custom 192.168.1.41:8282:1 {
+  hostname = "myserver.example.com"
+  username = "<Porkbun API key>"
+  password = "<Porkbun secret key>"
+  ddns-server = "192.168.1.41:8282"
+  ddns-path = "/update?ip=%i&host=%h"
+}
+#+end_src
+
+[fn:1] Porkbun support was added to inadyn in [[https://github.com/troglobit/inadyn/releases/tag/v2.13.0][v2.13.0]], but the support is nonfunctional ([[https://github.com/troglobit/inadyn/issues/483][issue #483]]). inadyn is no longer receiving updates, and UniFi firmware uses an older version anyway, so this is unlikely to be fixed within inadyn itself.
+
+[fn:2] Mucking around in the UDM can break stuff if you don't know what you're doing; do this at your own risk.
