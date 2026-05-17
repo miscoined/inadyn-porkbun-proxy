@@ -45,4 +45,5 @@ if __name__ == "__main__":
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(certfile=args.cert, keyfile=args.key)
         httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
+        print(f"Proxy starting: listening on port {args.port}")
         httpd.serve_forever()
