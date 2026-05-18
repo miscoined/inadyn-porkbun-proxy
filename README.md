@@ -63,9 +63,6 @@ These commands have been tested with openssl 1.1.1w.
     openssl req -newkey rsa:4096 -nodes -keyout key.pem -subj '/CN=192.168.1.41' | openssl x509 -req -in - -CA rootCA.crt -CAkey rootCA.key -out cert.pem -days 3650
     ```
 
-
-# Footnotes
-
 [^1]: Porkbun support was added to inadyn in [v2.13.0](https://github.com/troglobit/inadyn/releases/tag/v2.13.0), but the support is nonfunctional ([issue #483](https://github.com/troglobit/inadyn/issues/483)). inadyn is no longer receiving updates, and UniFi firmware uses an older version anyway, so this is unlikely to be fixed within inadyn.
 
 [^2]: Another option which is less setup but requires an extra service would be to sign up with a supported DDNS provider (there are several free options) and point it back to your Porkbun-hosted domain. Alternately, if you don't mind polling for IP changes, you could avoid the UDM issues entirely and run a DDNS client which supports Porkbun.
